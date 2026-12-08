@@ -38,6 +38,20 @@ describe('Dependent Admin', function () {
       producer.connect();
     });
 
+    it('should report an error instead of using the handle after the producer disconnects', function (done) {
+      producer.on('ready', function () {
+        const admin = Kafka.AdminClient.createFrom(producer);
+        producer.disconnect(function () {
+          admin.listTopics(null, function (err) {
+            t.ok(err);
+            t.equal(err.code, Kafka.CODES.ERRORS.ERR__STATE);
+            done();
+          });
+        });
+      });
+      producer.connect();
+    });
+
     it('should fail to be created from unconnected producer', function (done) {
       t.throws(function () {
         Kafka.AdminClient.createFrom(producer);

@@ -59,7 +59,7 @@ Baton AdminClient::Connect() {
   std::string errstr;
   {
     scoped_shared_write_lock lock(m_connection_lock);
-    m_client = RdKafka::Producer::create(m_gconfig, errstr);
+    SetClient(RdKafka::Producer::create(m_gconfig, errstr));
   }
 
   if (!m_client || !errstr.empty()) {
@@ -98,7 +98,7 @@ Baton AdminClient::Disconnect() {
     DeactivateDispatchers();
 
     delete m_client;
-    m_client = NULL;
+    SetClient(NULL);
   }
 
   return Baton(RdKafka::ERR_NO_ERROR);
