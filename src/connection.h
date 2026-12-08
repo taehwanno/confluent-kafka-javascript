@@ -14,6 +14,7 @@
 #include <nan.h>
 #include <iostream>
 #include <list>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -45,6 +46,21 @@ namespace NodeKafka {
  * @sa RdKafka::Handle
  * @sa NodeKafka::Client
  */
+
+/**
+ * @brief The librdkafka handle of a connection and the lock that guards it.
+ *
+ * A connection shares this with the dependent clients created from it, so
+ * that they wait on the same lock and see the handle go away when the
+ * connection that owns it disconnects.
+ */
+struct SharedHandle {
+  SharedHandle() { uv_rwlock_init(&lock); }
+  ~SharedHandle() { uv_rwlock_destroy(&lock); }
+
+  uv_rwlock_t lock;
+  RdKafka::Handle* client = NULL;
+};
 
 class Connection : public Nan::ObjectWrap {
  public:
@@ -97,11 +113,16 @@ class Connection : public Nan::ObjectWrap {
   Conf* m_tconfig;
   std::string m_errstr;
 
-  uv_rwlock_t m_connection_lock;
+  std::shared_ptr<SharedHandle> m_shared;
+  uv_rwlock_t& m_connection_lock;
   bool m_has_underlying = false;
   bool m_is_background_polling;
 
   RdKafka::Handle* m_client;
+
+  // Sets the handle of a connection that owns it. Call with
+  // m_connection_lock held for writing.
+  void SetClient(RdKafka::Handle* client);
 
   static NAN_METHOD(NodeConfigureCallbacks);
   static NAN_METHOD(NodeGetMetadata);

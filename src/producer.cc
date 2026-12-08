@@ -181,8 +181,8 @@ Baton Producer::Connect() {
   }
 
   {
-    scoped_shared_read_lock lock(m_connection_lock);
-    m_client = RdKafka::Producer::create(m_gconfig, errstr);
+    scoped_shared_write_lock lock(m_connection_lock);
+    SetClient(RdKafka::Producer::create(m_gconfig, errstr));
   }
 
   if (!m_client) {
@@ -212,7 +212,7 @@ void Producer::Disconnect() {
   if (IsConnected()) {
     scoped_shared_write_lock lock(m_connection_lock);
     delete m_client;
-    m_client = NULL;
+    SetClient(NULL);
   }
 }
 

@@ -43,12 +43,13 @@ Connection::Connection(Conf* gconfig, Conf* tconfig):
   m_event_cb(),
   m_gconfig(gconfig),
   m_tconfig(tconfig),
+  m_shared(std::make_shared<SharedHandle>()),
+  m_connection_lock(m_shared->lock),
   m_is_background_polling(false) {
     std::string errstr;
 
     m_client = NULL;
     m_is_closing = false;
-    uv_rwlock_init(&m_connection_lock);
 
     // Try to set the event cb. Shouldn't be an error here, but if there
     // is, it doesn't get reported.
@@ -62,7 +63,10 @@ Connection::Connection(Conf* gconfig, Conf* tconfig):
  * At this point, the underlying connection is assumed to be connected with
  * the m_client set. */
 Connection::Connection(Connection *existing):
-  m_event_cb() {
+  m_event_cb(),
+  m_shared(existing->m_shared),
+  m_connection_lock(m_shared->lock),
+  m_is_background_polling(false) {
     m_client = existing->m_client;
 
     m_gconfig = existing->m_gconfig;
@@ -70,10 +74,6 @@ Connection::Connection(Connection *existing):
 
     m_is_closing = false;
     m_has_underlying = true;
-
-    // We must share the same connection lock as the existing connection to
-    // avoid getting disconnected while the existing connection is still in use.
-    m_connection_lock = existing->m_connection_lock;
   }
 
 
@@ -83,7 +83,6 @@ Connection::~Connection() {
     return;
   }
 
-  uv_rwlock_destroy(&m_connection_lock);
   if (m_tconfig) {
     delete m_tconfig;
   }
@@ -134,10 +133,10 @@ Baton Connection::setupSaslOAuthBearerBackgroundQueue() {
 
 Baton Connection::SetPollInBackground(bool set) {
   scoped_shared_read_lock lock(m_connection_lock);
-  rd_kafka_t* rk = this->m_client->c_ptr();
   if (!IsConnected()) {
     return Baton(RdKafka::ERR__STATE, "Client is disconnected");
   }
+  rd_kafka_t* rk = this->m_client->c_ptr();
 
   if (set && !m_is_background_polling) {
     m_is_background_polling = true;
@@ -165,7 +164,15 @@ RdKafka::TopicPartition* Connection::GetPartition(std::string &topic, int partit
 }
 
 bool Connection::IsConnected() const {
-  return !m_is_closing && m_client != NULL;
+  // A dependent client keeps the handle it was created with. Once the owning
+  // connection destroys that handle, or replaces it by reconnecting, the
+  // dependent client is disconnected.
+  return !m_is_closing && m_client != NULL && m_client == m_shared->client;
+}
+
+void Connection::SetClient(RdKafka::Handle* client) {
+  m_client = client;
+  m_shared->client = client;
 }
 
 bool Connection::IsClosing() const {

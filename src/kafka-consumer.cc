@@ -58,7 +58,7 @@ Baton KafkaConsumer::Connect() {
   {
     scoped_shared_write_lock lock(m_connection_lock);
     m_consumer = RdKafka::KafkaConsumer::create(m_gconfig, errstr);
-    m_client = m_consumer;
+    SetClient(m_consumer);
   }
 
   if (!m_client || !errstr.empty()) {
@@ -109,7 +109,7 @@ Baton KafkaConsumer::Disconnect() {
       err = m_consumer->close();
 
       delete m_client;
-      m_client = NULL;
+      SetClient(NULL);
       m_consumer = nullptr;
     }
   }
