@@ -99,3 +99,40 @@ for (const oauthbearer_cb of [oauthbearer_cb_async, oauthbearer_cb_callback]) {
 
   });
 }
+
+describe('Admin client request while the token is being refreshed', function () {
+  it('should not block the event loop until the request times out', function (done) {
+    const requestTimeoutMs = 3000;
+    const admin = Kafka.AdminClient.create({
+      'metadata.broker.list': kafkaBrokerList,
+      'security.protocol': 'SASL_PLAINTEXT',
+      'sasl.mechanisms': 'OAUTHBEARER',
+      'sasl.oauthbearer.config': oauthbearer_config,
+      // Hand the token over asynchronously, as a token provider that calls
+      // a remote service would, so that it lands while the request is in flight.
+      'oauthbearer_token_refresh_cb': async function () {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        return { tokenValue: 'token', lifetime: Date.now() + 60000, principal: 'principal' };
+      },
+    });
+
+    let last = Date.now();
+    let maxStallMs = 0;
+    const measureStall = () => {
+      const now = Date.now();
+      maxStallMs = Math.max(maxStallMs, now - last - 100);
+      last = now;
+    };
+    const watchdog = setInterval(measureStall, 100);
+
+    admin.describeTopics(['oauthbearer-e2e-topic'], { timeout: requestTimeoutMs }, function () {
+      // A blocked event loop runs this callback before the next interval tick.
+      measureStall();
+      clearInterval(watchdog);
+      admin.disconnect();
+      t.ok(maxStallMs < requestTimeoutMs / 3,
+        'event loop stalled for ' + maxStallMs + ' ms during the admin request');
+      done();
+    });
+  }).timeout(10000);
+});

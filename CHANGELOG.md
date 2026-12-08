@@ -5,6 +5,7 @@
 
 ## Fixes
 1. Reject `max.poll.interval.ms` above 12 hours in the promisified consumer with a clear `ERR__INVALID_ARG` error, as the value is doubled before being passed to librdkafka (#574)
+2. Admin client requests no longer block the JavaScript thread while they wait for a response. They held the connection lock exclusively for the whole request, so an OAUTHBEARER token handed over by `oauthbearer_token_refresh_cb` during a request blocked the event loop until the request completed or timed out. Admin requests now take the connection lock in shared mode, like produce and metadata requests.
 
 # confluent-kafka-javascript 1.11.0
 

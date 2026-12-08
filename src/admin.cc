@@ -263,7 +263,7 @@ Baton AdminClient::CreateTopic(rd_kafka_NewTopic_t* topic, int timeout_ms) {
   }
 
   {
-    scoped_shared_write_lock lock(m_connection_lock);
+    scoped_shared_read_lock lock(m_connection_lock);
     if (!IsConnected()) {
       return Baton(RdKafka::ERR__STATE);
     }
@@ -340,7 +340,7 @@ Baton AdminClient::DeleteTopic(rd_kafka_DeleteTopic_t* topic, int timeout_ms) {
   }
 
   {
-    scoped_shared_write_lock lock(m_connection_lock);
+    scoped_shared_read_lock lock(m_connection_lock);
     if (!IsConnected()) {
       return Baton(RdKafka::ERR__STATE);
     }
@@ -414,7 +414,7 @@ Baton AdminClient::CreatePartitions(
   }
 
   {
-    scoped_shared_write_lock lock(m_connection_lock);
+    scoped_shared_read_lock lock(m_connection_lock);
     if (!IsConnected()) {
       return Baton(RdKafka::ERR__STATE);
     }
@@ -499,7 +499,7 @@ Baton AdminClient::ListGroups(
   }
 
   {
-    scoped_shared_write_lock lock(m_connection_lock);
+    scoped_shared_read_lock lock(m_connection_lock);
     if (!IsConnected()) {
       return Baton(RdKafka::ERR__STATE);
     }
@@ -578,7 +578,7 @@ Baton AdminClient::DescribeGroups(std::vector<std::string> &groups,
   }
 
   {
-    scoped_shared_write_lock lock(m_connection_lock);
+    scoped_shared_read_lock lock(m_connection_lock);
     if (!IsConnected()) {
       return Baton(RdKafka::ERR__STATE);
     }
@@ -654,7 +654,7 @@ Baton AdminClient::DeleteGroups(rd_kafka_DeleteGroup_t **group_list,
   }
 
   {
-    scoped_shared_write_lock lock(m_connection_lock);
+    scoped_shared_read_lock lock(m_connection_lock);
     if (!IsConnected()) {
       return Baton(RdKafka::ERR__STATE);
     }
@@ -716,7 +716,7 @@ Baton AdminClient::ListConsumerGroupOffsets(
   }
 
   {
-    scoped_shared_write_lock lock(m_connection_lock);
+    scoped_shared_read_lock lock(m_connection_lock);
     if (!IsConnected()) {
       return Baton(RdKafka::ERR__STATE);
     }
@@ -787,7 +787,7 @@ Baton AdminClient::DeleteRecords(rd_kafka_DeleteRecords_t **del_records,
   }
 
   {
-    scoped_shared_write_lock lock(m_connection_lock);
+    scoped_shared_read_lock lock(m_connection_lock);
     if (!IsConnected()) {
       return Baton(RdKafka::ERR__STATE);
     }
@@ -855,7 +855,7 @@ Baton AdminClient::DescribeTopics(rd_kafka_TopicCollection_t *topics,
   }
 
   {
-    scoped_shared_write_lock lock(m_connection_lock);
+    scoped_shared_read_lock lock(m_connection_lock);
     if (!IsConnected()) {
       return Baton(RdKafka::ERR__STATE);
     }
@@ -926,7 +926,7 @@ Baton AdminClient::ListOffsets(rd_kafka_topic_partition_list_t *partitions,
   }
 
   {
-    scoped_shared_write_lock lock(m_connection_lock);
+    scoped_shared_read_lock lock(m_connection_lock);
     if (!IsConnected()) {
       return Baton(RdKafka::ERR__STATE);
     }
